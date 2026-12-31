@@ -1,5 +1,5 @@
 # Jamuary 2027
-A jam a day, all through January.
+A jam a day, all through January in a, some say, futile attempt to get the creative juices flowing for 2027
 
 ## Post a jam
 1. Name the file with the date and a title: `070127-head nod.mp3`

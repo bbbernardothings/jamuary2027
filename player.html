@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jamuary 2027</title>
 <meta name="claude:search" content="A music player for a month of daily jams, laid out as record sleeves. Swipe between square sleeves, each a black and white museum object on a flat colour with grooves drawn from the track. A calendar shows the month. Mess with it opens twelve touch effects and a button that chops the jam into a new one.">
-<meta name="description" content="A jam a day, all through January.">
+<meta name="description" content="A jam a day, all through January in a, some say, futile attempt to get the creative juices flowing for 2027">
 <meta property="og:title" content="Jamuary 2027">
-<meta property="og:description" content="A jam a day, all through January.">
+<meta property="og:description" content="A jam a day, all through January in a, some say, futile attempt to get the creative juices flowing for 2027">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232346b0'/%3E%3Cg fill='none' stroke='%23fff'%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3Ccircle cx='8' cy='8' r='5'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preload" href="assets/ribes.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -42,6 +42,7 @@ svg{display:block}.soft{color:var(--soft);font-weight:400}
 #mess{background:var(--g);color:var(--k)}#share{text-align:right}
 #credit{font-size:14px;padding:8px 0 14px}
 #two{padding:0 20px 40px;border-top:1px solid var(--line);scroll-margin-top:52px}
+#intro{margin:0 0 18px}
 #two .bar{padding:0;height:auto;min-height:60px;flex-wrap:wrap;gap:0 16px}
 #cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 #cal>*{aspect-ratio:1;display:block;overflow:hidden}#cal .d{aspect-ratio:auto;text-align:center;font-size:14px;color:var(--soft);font-weight:400}
@@ -86,7 +87,7 @@ dialog::backdrop{background:var(--bg)}
   <ol id="art" tabindex="-1"></ol>
   <div class="info">
    <h2 id="title">Jamuary</h2>
-   <p id="when" class="soft">A jam a day, all through January. The first one lands on New Year’s Day.</p>
+   <p id="when" class="soft">A jam a day, all through January in a, some say, futile attempt to get the creative juices flowing for 2027</p>
    <p id="note"></p>
    <div id="deck" hidden>
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the jam">
@@ -103,6 +104,7 @@ dialog::backdrop{background:var(--bg)}
  </section>
  <main id="two">
   <div class="bar"><p id="sum"></p><p id="pre" class="soft"></p></div>
+  <p id="intro" class="soft" hidden>A jam a day, all through January in a, some say, futile attempt to get the creative juices flowing for 2027</p>
   <div id="cal"></div>
   <div class="go" id="go" hidden><button id="all">Play from day 1</button><button id="dip">Lucky dip</button></div>
   <ol id="list"></ol>
@@ -387,7 +389,7 @@ $('pad').addEventListener('keydown',e=>{
 addEventListener('keyup',e=>lift('k'+e.code));
 const letGo=()=>[...held.keys()].forEach(lift);addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>document.hidden&&letGo());
 const mins=Math.round(jams.reduce((s,j)=>s+j.secs,0)/60);
-$('sum').textContent=jams.length?`${jams.length===31?'All 31 jams':`${jams.length} of 31 jams`}, ${mins} minute${mins===1?'':'s'}`:'No jams yet';$('pre').textContent=DATA.preview||'';
+$('intro').hidden=!jams.length;$('sum').textContent=jams.length?`${jams.length===31?'All 31 jams':`${jams.length} of 31 jams`}, ${mins} minute${mins===1?'':'s'}`:'No jams yet';$('pre').textContent=DATA.preview||'';
 if(jams.length)for(const i of['deck','keys','lnk','go','about'])$(i).hidden=false;
 const linked=()=>{
  const m=location.hash.match(/^#mix-(\d+)-(\d+)$/),j=m&&byDay.get(+m[1]);
