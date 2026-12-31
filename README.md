@@ -9,6 +9,8 @@ The date, title, waveform, length, volume and day count are worked out from the 
 
 Each jam also gets a sleeve on its own: a colour for the week, grooves drawn from the track, and an object that suits how bright it sounds. No object is used twice, and adding a jam leaves the earlier sleeves alone.
 
+Every day gets its own address, such as `/7/` for day 7. Its link shows that jam's sleeve when posted in a chat or on social, and the site's main link shows the newest one.
+
 GitHub's upload page takes files up to 25 MB, so use MP3 for longer jams.
 
 To add or change a note later, edit `notes.txt`. If a file name has no date, GitHub marks the run as failed and names the file; the rest of the site still updates.
@@ -17,7 +19,7 @@ To add or change a note later, edit `notes.txt`. If a file name has no date, Git
 In the repository's Settings, under Pages, choose "GitHub Actions" as the source.
 
 ## Run it locally
-`python3 build.py && python3 -m http.server -d dist` (needs ffmpeg and numpy)
+`python3 build.py && python3 -m http.server -d dist` (needs ffmpeg, numpy and Pillow)
 
 ## Credits
 

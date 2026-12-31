@@ -2,9 +2,9 @@
 """Builds the Jamuary player from whatever is in jams/.
 
 Usage: python3 build.py [--out dist] [--jams jams] [--today 2027-01-16] [--preview "text"]
-Needs ffmpeg and numpy. Uploads are never changed: the site gets its own levelled copies.
+Needs ffmpeg and numpy, and Pillow for the share pictures. Uploads are never changed: the site gets its own levelled copies.
 """
-import argparse, datetime, json, os, re, shutil, subprocess, sys
+import argparse, datetime, html, json, math, os, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -146,6 +146,81 @@ def level(src, dst):
        f"volume={gain:.2f}dB,alimiter=limit=0.89:level=false", "-ar", "44100", "-b:a", "160k", str(dst))
 
 
+def picture(path, colour, ink, j=None):
+    """A 1200 by 630 sleeve for link previews: the same drawing as sleeve() in player.html, wide, with the object central."""
+    from PIL import Image, ImageDraw
+    W, H, X = 1200, 630, 2  # drawn at twice the size, then shrunk, for smooth lines
+    im = Image.new("RGB", (W * X, H * X), colour)
+    d = ImageDraw.Draw(im)
+    cx, cy, rings = W / 2, H / 2, 64
+    if j:
+        lead = datetime.date(YEAR, 1, 1).weekday()
+        c, r = (j["day"] - 1 + lead) % 7, (j["day"] - 1 + lead) // 7
+        cx, cy = cx + ((c + .5) / 7 - .5) * 140, cy + ((r + .5) / 5 - .5) * 70
+        p = j["peaks"]
+        v = [max(p[i * len(p) // rings:max(i * len(p) // rings + 1, (i + 1) * len(p) // rings)]) for i in range(rings)]
+        q = sorted(v)
+        lo, hi = q[int(rings * .04)], q[int(rings * .97)]
+        wide = [.06 + .4 * min(1, max(0, (x - lo) / ((hi - lo) or 1))) ** 2 for x in v]
+    else:
+        wide = [.12] * rings
+    far = math.hypot(max(cx, W - cx), max(cy, H - cy))
+    s = far / rings
+    for i, w in enumerate(wide):
+        r, w = far - (i + .5) * s, w * s
+        a = r + w / 2
+        d.ellipse([(cx - a) * X, (cy - a) * X, (cx + a) * X, (cy + a) * X], outline=ink, width=max(1, round(w * X)))
+    if j:
+        z = round((236 if j["art"].get("disc") else 252) / 340 * H * 1.1) * X
+        o = Image.open(HERE / "assets" / "objects" / f"{j['art']['n']:02}.webp").convert("RGBA").resize((z, z), Image.LANCZOS)
+        im.paste(o, (round(cx * X - z / 2), round(cy * X - z / 2)), o)
+    im.resize((W, H), Image.LANCZOS).save(path, quality=72, optimize=True)  # small enough for chat apps
+
+
+def share(out, page, jams):
+    """Gives every day its own address, such as /7/, so its link previews with that jam's sleeve. Returns the home page."""
+    owner, _, repo = os.environ.get("GITHUB_REPOSITORY", "").partition("/")
+    site = f"https://{owner}.github.io/{repo}/" if repo else ""  # previews need full addresses
+    weeks = re.findall(r"\['(#\w{6})','(#\w{3,6})'\]", page.split("const WEEKS=", 1)[1].split(";", 1)[0])
+    lead = datetime.date(YEAR, 1, 1).weekday()
+    (out / "share").mkdir(exist_ok=True)
+
+    def card(j=None):
+        name = f"{j['day']:02}.jpg" if j else "start.jpg"
+        try:
+            picture(out / "share" / name, *weeks[(j["day"] - 1 + lead) // 7 if j else 0], j)
+        except Exception as e:  # a picture is never worth holding up a jam
+            print(f"::warning::No share picture {name}: {type(e).__name__} {e}")
+            return ""
+        return (f'<meta property="og:image" content="{site}share/{name}{"?v=%d" % j["v"] if j else ""}">\n'
+                '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+                '<meta name="twitter:card" content="summary_large_image">\n')
+
+    newest = "" if jams else card()
+    for j in jams:
+        newest = card(j)
+        day, n = datetime.date(YEAR, 1, j["day"]), j["day"]
+        title = html.escape(f"{j['title']} | Jamuary {YEAR}, day {n}")
+        about = html.escape(f"{day:%A} {n} January, {int(j['secs']) // 60}:{int(j['secs']) % 60:02}" + (f". {j['note']}" if j["note"] else ""))
+        (out / str(n)).mkdir(exist_ok=True)
+        (out / str(n) / "index.html").write_text(f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{about}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{about}">
+<meta property="og:url" content="{site}{n}/">
+{newest}<script>location.replace('../'+(location.hash||'#day-{n}'))</script>
+</head>
+<body><a href="../#day-{n}">{title}</a></body>
+</html>
+""", encoding="utf-8")
+    return page.replace('<link rel="icon"', newest + '<link rel="icon"', 1)
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--out", default="dist")
@@ -186,6 +261,7 @@ def main():
     data = json.dumps(dict(year=YEAR, today=o.today, preview=o.preview, jams=jams), ensure_ascii=False,
                       separators=(",", ":")).replace("<", "\\u003c")
     page = (HERE / "player.html").read_text(encoding="utf-8")
+    page = share(out, page, jams)
     (out / "index.html").write_text(page.replace("/*DATA*/null", data), encoding="utf-8")
     print(f"{len(jams)} jams built")
     # The site still goes out when one file is wrong; the workflow reports these afterwards.

@@ -201,7 +201,7 @@ const choose=e=>{const b=e.target.closest('[data-day]');if(b){start(byDay.get(+b
 $('toMonth').onclick=()=>{if(scrollY>200)up();else $('two').scrollIntoView({behavior:calm.matches?'auto':'smooth'})};
 addEventListener('scroll',()=>{const t=scrollY>200?'Player':'Month';if($('toMonth').textContent!==t)$('toMonth').textContent=t},{passive:true});
 $('all').onclick=()=>{start(jams[0]);up()};$('dip').onclick=()=>{const o=jams.filter(j=>j!==cur||jams.length===1);start(o[Math.random()*o.length|0]);up()};
-$('share').onclick=async()=>{const u=location.href.split('#')[0]+`#day-${cur.day}`;try{await navigator.clipboard.writeText(u);$('say').textContent=`Link to day ${cur.day} copied.`}catch{$('say').textContent=u}};
+$('share').onclick=async()=>{const u=new URL(`${cur.day}/`,location.href).href;try{await navigator.clipboard.writeText(u);$('say').textContent=`Link to day ${cur.day} copied.`}catch{$('say').textContent=u}};
 if('mediaSession'in navigator)for(const[k,f]of[['play',toggle],['pause',toggle],['previoustrack',()=>step(-1)],['nexttrack',()=>step(1)],['seekto',e=>seekTo(e.seekTime/cur.secs)]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
 addEventListener('keydown',e=>{
  if($('pad').open||e.ctrlKey||e.metaKey||e.altKey||e.target.id==='seek')return;
@@ -378,7 +378,7 @@ function shutPads(){
 }
 $('mess').onclick=openPads;$('pclose').onclick=()=>$('pad').close();$('pad').onclose=shutPads;$('pad').oncontextmenu=e=>e.preventDefault();
 $('new').onclick=()=>make(Math.random()*1e6|0);$('orig').onclick=original;
-$('send').onclick=async()=>{const u=location.href.split('#')[0]+`#mix-${rig.j.day}-${rig.seed}`;try{await navigator.clipboard.writeText(u);$('phint').textContent='Link to your jam copied.'}catch{$('phint').textContent=u}};
+$('send').onclick=async()=>{const u=new URL(`${rig.j.day}/#mix-${rig.j.day}-${rig.seed}`,location.href).href;try{await navigator.clipboard.writeText(u);$('phint').textContent='Link to your jam copied.'}catch{$('phint').textContent=u}};
 $('fx').onpointerdown=e=>{const b=e.target.closest('button');if(!b||e.button)return;$('fx').setPointerCapture(e.pointerId);press(e.pointerId,b,e.clientY)};
 $('fx').onpointermove=e=>slide(e.pointerId,e.clientY);
 $('fx').onpointerup=$('fx').onpointercancel=$('fx').onlostpointercapture=e=>lift(e.pointerId);
