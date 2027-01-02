@@ -4,7 +4,7 @@
 Usage: python3 build.py [--out dist] [--jams jams] [--today 2027-01-16] [--preview "text"]
 Needs ffmpeg and numpy, and Pillow for the share pictures. Uploads are never changed: the site gets its own levelled copies.
 """
-import argparse, datetime, html, json, math, os, re, shutil, subprocess, sys
+import argparse, datetime, html, json, math, os, re, shutil, subprocess, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -125,6 +125,22 @@ def groove(path):
     return dict(beat=round(beat, 5), off=round(off, 3), kit=[[round(b[2], 3), whole(b[3]), whole(b[4])] for b in best])
 
 
+def published():
+    """What the live site already says about each jam. A saved remix is only a number, so the beat data it is
+    made from must not drift when ffmpeg or numpy change; it is kept for as long as the jam's file is the same."""
+    owner, _, repo = os.environ.get("GITHUB_REPOSITORY", "").partition("/")
+    if not repo:
+        return {}
+    try:
+        with urllib.request.urlopen(f"https://{owner}.github.io/{repo}/", timeout=20) as r:
+            page = r.read().decode("utf-8")
+        data, _ = json.JSONDecoder().raw_decode(page.split("const DATA=", 1)[1])
+        return {(j["day"], j["v"]): {k: j[k] for k in ("beat", "off", "kit")} for j in data["jams"]}
+    except Exception as e:  # never worth holding up a jam
+        print(f"::warning::Could not read the live site, so the beats were worked out again: {type(e).__name__} {e}")
+        return {}
+
+
 def sleeves(jams):
     """Gives each jam a museum object: smooth ones for bassy jams, spiky ones for bright jams, none used twice."""
     objects = json.loads((HERE / "assets" / "objects.json").read_text(encoding="utf-8"))
@@ -241,11 +257,13 @@ def main():
         else:
             jobs[got[0]] = (f, got[1])
 
+    known = published()
+
     def one(item):
         day, (f, title) = item
         try:
             secs, peaks, tone = analyse(f)
-            feel = groove(f)
+            feel = known.get((day, f.stat().st_size)) or groove(f)
             level(f, out / "audio" / f"{day:02}.mp3")
         except (subprocess.CalledProcessError, ValueError) as e:
             problems.append(f"{f.name}: could not be read as audio ({type(e).__name__})")

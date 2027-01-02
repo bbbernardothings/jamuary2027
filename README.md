@@ -15,6 +15,13 @@ GitHub's upload page takes files up to 25 MB, so use MP3 for longer jams.
 
 To add or change a note later, edit `notes.txt`. If a file name has no date, GitHub marks the run as failed and names the file; the rest of the site still updates.
 
+## Remixes
+"Make your own jam" chops a day's jam into a new one. Anyone can download it, copy a link to it, or add it to that day, where it shows at once under Remixes.
+
+A remix is kept as a day and a number, and the player turns that back into sound. So replacing a day's MP3, or changing `plan()` in `player.html`, changes the remixes already saved.
+
+The numbers are kept by a small Netlify project, jamuary2027-remixes, whose code is in `remix-store`. To take a remix down, delete its entry there under Data & Storage, Blobs: `2/…-168386` is day 2, remix 168386.
+
 ## Set up once
 In the repository's Settings, under Pages, choose "GitHub Actions" as the source.
 

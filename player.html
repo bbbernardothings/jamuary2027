@@ -67,14 +67,16 @@ dialog::backdrop{background:var(--bg)}
 #fx .hit{color:var(--k)}#fx .hit::before{opacity:1}#fx kbd{position:absolute;right:12px;top:10px;font:400 14px Hanken,sans-serif;opacity:.6;display:none}
 .ribbon{position:relative;height:52px;touch-action:none;cursor:ew-resize;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:15px;color:var(--soft);font-weight:400}
 .ribbon i{position:absolute;top:8px;bottom:8px;left:50%;width:4px;margin-left:-2px;background:var(--ink)}
-.make{display:flex;background:var(--ink);color:var(--bg)}.make button{height:62px;padding:0 20px;white-space:nowrap}.make #new{flex:1}.make :disabled{opacity:.5}
+.make{display:flex;background:var(--ink);color:var(--bg)}.make button{height:62px;padding:0 20px;white-space:nowrap}.make #new{flex:1}.make :disabled,.keep :disabled{opacity:.5}
+.keep{display:flex;justify-content:space-between;gap:12px;padding:0 20px;border-top:1px solid var(--line)}.keep button{height:50px;white-space:nowrap}
+#mixes{display:flex;align-items:center;margin:0 -20px;padding:0 20px;border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none}#mixes::-webkit-scrollbar{display:none}#mixes button{flex:none;min-width:44px;height:48px;text-align:center;font-variant-numeric:tabular-nums}#mixes span{flex:none;margin-right:8px}
 @media(max-width:899px){#title,#say,#note{max-width:100%}}
 @media(max-width:899px) and (max-height:760px){#art svg{height:min(100vw,calc(100svh - 400px));width:100%}h2{font-size:48px}#credit{display:none}}
-@media(max-height:680px){#screen{height:72px}#fx svg{margin-top:4px}.make button{height:52px}.ribbon{height:44px}}
+@media(max-height:680px){#screen{height:72px}#fx svg{margin-top:4px}.make button{height:52px}.keep button{height:44px}.ribbon{height:44px}}
 @media(max-height:480px){#fx{grid-template:repeat(2,minmax(0,1fr))/repeat(6,minmax(0,1fr))}#fx svg{display:none}#screen{height:44px}#phint{display:none}}
 @media(min-width:900px){
  .wrap{display:grid;grid-template-columns:minmax(380px,min(42vw,calc(100vh - 330px))) minmax(0,1fr);max-width:1500px;margin:auto}
- #one{position:sticky;top:0;height:100vh;min-height:660px;border-right:1px solid var(--line)}.info{padding:18px 28px 0}#one .bar{padding:0 28px}.lnk{margin:0 -28px}.lnk button{padding:0 28px}
+ #one{position:sticky;top:0;height:100vh;min-height:660px;border-right:1px solid var(--line)}.info{padding:18px 28px 0}#one .bar{padding:0 28px}.lnk,#mixes{margin:0 -28px}#mixes{padding:0 28px}.lnk button{padding:0 28px}
  #two{border:0;padding:0 28px 40px}#toMonth{display:none}#cal{gap:8px}h2{font-size:76px}.keys{justify-content:flex-start;gap:28px}
  dialog{width:min(920px,94vw);height:min(860px,94vh);margin:auto}dialog::backdrop{background:#0009}#fx{grid-template:repeat(3,minmax(0,1fr))/repeat(4,minmax(0,1fr))}
 }
@@ -100,6 +102,7 @@ dialog::backdrop{background:var(--bg)}
    </div>
    <p id="say" role="status"></p>
    <p id="credit" class="soft"></p>
+   <div id="mixes" hidden></div>
    <div class="lnk" id="lnk" hidden><button id="mess">Mess with it</button><button id="share">Copy link</button></div>
   </div>
  </section>
@@ -119,7 +122,8 @@ dialog::backdrop{background:var(--bg)}
  <p id="phint" class="soft" role="status"></p>
  <div id="fx"></div>
  <div class="ribbon" id="ribbon"><span>Less treble</span><span>Less bass</span><i id="knob"></i></div>
- <div class="make"><button id="new">Make your own jam</button><button id="orig" hidden>Original</button><button id="send" hidden>Copy link</button></div>
+ <div class="keep" id="keep" hidden><button id="add">Add to this day</button><button id="save">Download</button><button id="send">Copy link</button></div>
+ <div class="make"><button id="new">Make your own jam</button><button id="orig" hidden>Original</button></div>
 </dialog>
 <audio id="audio" preload="none"></audio>
 <script>
@@ -131,6 +135,8 @@ const COLOURS=[['#cf3b22','#fff'],['#dda31f','#17181a'],['#2346b0','#fff'],['#b3
 const clock=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`,two=n=>String(n).padStart(2,'0');
 const lead=(new Date(DATA.year,0,1).getDay()+6)%7,cell=d=>({c:(d-1+lead)%7,r:(d-1+lead)/7|0}),inks=d=>COLOURS[(d-1)%COLOURS.length];
 const file=j=>`audio/${two(j.day)}.mp3?v=${j.v}`,dateOf=d=>new Date(DATA.year,0,d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+// Where remixes that visitors save are kept. The code for it is in remix-store/.
+const REMIXES='https://jamuary2027-remixes.netlify.app/remixes';
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 let cur=null,loaded=null,wantAt=0,nodded=false,aim=-1;const heard=new Set();
 const pos=()=>loaded===cur&&cur?(audio.readyState?audio.currentTime:wantAt)/cur.secs:0;
@@ -170,7 +176,7 @@ function show(j,move=true){
  const old=cur,i=jams.indexOf(j);cur=j;near(i);
  if(old&&old!==j){const li=slides[jams.indexOf(old)];li.dataset.at='';li.querySelectorAll('circle').forEach(c=>c.style.opacity=1)}
  const [g,k]=inks(j.day),s=document.documentElement.style;s.setProperty('--g',g);s.setProperty('--k',k);
- $('title').textContent=j.title;fit();$('note').textContent=j.note||'';$('say').textContent='';$('credit').textContent=`Sleeve: ${j.art.title}`;
+ $('title').textContent=j.title;fit();$('note').textContent=j.note||'';$('say').textContent='';$('credit').textContent=`Sleeve: ${j.art.title}`;mixes();
  $('prev').disabled=!i;$('next').disabled=i===jams.length-1;
  document.querySelectorAll('[data-day]').forEach(b=>{const on=+b.dataset.day===j.day;b.classList.toggle('cur',on);on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')});
  if(move){const a=$('art'),x=i*a.clientWidth;if(Math.abs(a.scrollLeft-x)>2){aim=i;a.scrollTo({left:x,behavior:old&&Math.abs(jams.indexOf(old)-i)===1&&!calm.matches?'smooth':'instant'})}}
@@ -255,19 +261,19 @@ function run(buf,from,look,off){
  Object.assign(rig,{buf,src,gain,from,look,off,t0:ctx.currentTime});duck();
 }
 async function openPads(){
- if(!cur)return;const j=cur,mine=++ask,was=!audio.paused;
+ if(!cur)return;const j=cur,mine=++ask,was=!audio.paused,want=shared?.day===j.day?shared:null;shared=null;
  nodes??=build();ctx.resume();filter(.5);
  $('ptitle').textContent=j.title;$('phint').textContent='Loading the effects…';
- $('orig').hidden=$('send').hidden=true;$('new').textContent='Make your own jam';$('new').disabled=true;$('pad').showModal();bars($('scope'),j);
+ $('orig').hidden=$('keep').hidden=true;$('new').textContent='Make your own jam';$('new').disabled=true;$('pad').showModal();bars($('scope'),j);
  try{
   const r=await fetch(file(j));if(!r.ok)throw 0;
   const raw=await r.arrayBuffer(),buf=await new Promise((y,n)=>ctx.decodeAudioData(raw,y,n));
   if(mine!==ask||!$('pad').open)return;
   const from=loaded===j?Math.min(audio.currentTime,buf.duration-.1):0;audio.pause();
   nodes.delay.delayTime.value=Math.min(1.9,j.beat*.75);
-  rig={j,was,whole:buf,home:null};run(buf,from,j,j.off);$('new').disabled=false;$('phint').textContent=HINT;watch();
-  if(shared?.day===j.day){make(shared.seed);shared=null;$('mess').textContent='Mess with it'}
- }catch{if(mine===ask)$('phint').textContent='The effects would not load. Close and try again.'}
+  rig={j,was,whole:buf,home:null};run(buf,from,j,j.off);$('new').disabled=false;$('phint').textContent=want?'Loading the remix…':HINT;watch();
+  if(want)make(want.seed);
+ }catch{shared=want;if(mine===ask)$('phint').textContent='The effects would not load. Close and try again.'}
 }
 function voice(buffer,at,{a=0,b=buffer.duration,rate=1}={}){
  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer;s.playbackRate.value=rate;s.loop=true;s.loopStart=a;s.loopEnd=Math.min(buffer.duration,b);
@@ -349,6 +355,9 @@ function plan(j,seed){
  const bed=any(kit)[0];for(let n=0;n<4;n++)out.push({at:n*16*step,t:bed,len:16*step,g:.4,rate:.5});
  return{out,secs:64*step,step};
 }
+let waiting=false;
+const MADE=j=>`Your jam, made from ${j.title}. The effects work on it too.`;
+function wake(){if(!waiting)return;waiting=false;ctx.resume();$('new').textContent='Make another';$('phint').textContent='The effects work on it too.'}
 async function make(seed){
  const r=rig;if(!r)return;const j=r.j,p=plan(j,seed),sr=r.whole.sampleRate,off=new OfflineAudioContext(2,Math.round(p.secs*sr),sr);
  $('new').disabled=true;let back=null;
@@ -367,17 +376,42 @@ async function make(seed){
  const lift=max?.89/max:1;if(max)for(const c of[d,d2])for(let i=0;i<c.length;i++)c[i]*=lift;
  for(let i=0;i<B;i++){const a=Math.floor(i*d.length/B),z=Math.floor((i+1)*d.length/B);let e=0;for(let k=a;k<z;k+=4)e+=d[k]*d[k];peaks.push(Math.sqrt(e/((z-a)/4)));}
  const m=Math.max(...peaks)||1;
- r.home??=where();allOff();r.seed=seed;run(buf,0,{peaks:peaks.map(v=>99*Math.pow(v/m,.7)),secs:p.secs},0);
- $('new').textContent='Make another';$('orig').hidden=$('send').hidden=false;$('phint').textContent=`Your jam, made from ${j.title}. The effects work on it too.`;
+ r.home??=where();allOff();r.seed=seed;r.mix=buf;run(buf,0,{peaks:peaks.map(v=>99*Math.pow(v/m,.7)),secs:p.secs},0);
+ // A browser only lets sound start from a tap, so a remix opened from a link waits for one.
+ waiting=ctx.state!=='running';$('new').textContent=waiting?'Play this remix':'Make another';saved();$('orig').hidden=$('keep').hidden=false;$('phint').textContent=waiting?`A remix of ${j.title}.`:MADE(j);
 }
-function original(){if(!rig||rig.home===null)return;allOff();run(rig.whole,rig.home,rig.j,rig.j.off);rig.home=null;$('orig').hidden=$('send').hidden=true;$('new').textContent='Make your own jam';$('phint').textContent=HINT}
+function original(){if(!rig||rig.home===null)return;allOff();run(rig.whole,rig.home,rig.j,rig.j.off);rig.home=null;$('orig').hidden=$('keep').hidden=true;$('new').textContent='Make your own jam';$('phint').textContent=HINT}
 function shutPads(){
- ask++;allOff();if(!rig)return;
+ ask++;waiting=false;allOff();if(!rig)return;
  const at=rig.home??where(),{j,src,was}=rig;src.stop();rig=null;ctx.suspend();
  if(was)start(j,at);else if(loaded!==j){loaded=j;wantAt=at;audio.src=file(j);tick()}else{if(audio.readyState)audio.currentTime=at;else wantAt=at;tick()}
 }
 $('mess').onclick=openPads;$('pclose').onclick=()=>$('pad').close();$('pad').onclose=shutPads;$('pad').oncontextmenu=e=>e.preventDefault();
-$('new').onclick=()=>make(Math.random()*1e6|0);$('orig').onclick=original;
+$('new').onclick=()=>waiting?wake():make(Math.random()*1e6|0);
+$('pad').addEventListener('click',e=>{if(e.target.id!=='new'&&e.target.id!=='pclose')wake()},true);
+// Remixes are kept as a day and a seed, so plan() and groove() must keep giving the same jam for the same seed.
+function mixes(){const m=cur.mixes||[];$('mixes').hidden=!m.length;$('mixes').innerHTML='<span class="soft">Remixes</span>'+m.map((s,i)=>`<button data-seed="${s}" aria-label="Play remix ${i+1}">${i+1}</button>`).join('')}
+$('mixes').onclick=e=>{const b=e.target.closest('[data-seed]');if(b){shared={day:cur.day,seed:+b.dataset.seed};openPads()}};
+function saved(){const j=rig.j,i=(j.mixes||[]).indexOf(rig.seed);$('add').hidden=!REMIXES&&i<0;$('add').disabled=i>=0;$('add').textContent=i<0?`Add to day ${j.day}`:`Day ${j.day}, remix ${i+1}`}
+$('add').onclick=async()=>{
+ const{j,seed}=rig;$('add').disabled=true;
+ try{
+  const r=await fetch(REMIXES,{method:'POST',body:JSON.stringify({day:j.day,seed})});if(!r.ok)throw 0;
+  if(!(j.mixes??=[]).includes(seed))j.mixes.push(seed);if(cur===j)mixes();if(rig?.seed===seed){saved();$('phint').textContent=`Added to day ${j.day}.`}
+ }catch{if(rig?.seed===seed){$('add').disabled=false;$('phint').textContent='That did not save. Try again.'}}
+};
+if(REMIXES)fetch(REMIXES).then(r=>r.json()).then(all=>{for(const j of jams)j.mixes=[...new Set([...(j.mixes||[]),...(all[j.day]||[])])];if(cur)mixes()}).catch(()=>{});
+function wav(b){
+ const n=b.length,v=new DataView(new ArrayBuffer(44+n*4)),l=b.getChannelData(0),r=b.getChannelData(1),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt())),q=x=>Math.round(Math.max(-1,Math.min(1,x))*32767);
+ t(0,'RIFF');v.setUint32(4,36+n*4,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,b.sampleRate,true);v.setUint32(28,b.sampleRate*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);t(36,'data');v.setUint32(40,n*4,true);
+ for(let i=0;i<n;i++){v.setInt16(44+i*4,q(l[i]),true);v.setInt16(46+i*4,q(r[i]),true)}
+ return new Blob([v],{type:'audio/wav'});
+}
+$('save').onclick=()=>{
+ const{j,seed,mix}=rig,a=document.createElement('a'),u=URL.createObjectURL(wav(mix));a.href=u;a.download=`${two(j.day)}01${DATA.year%100}-${j.title.replace(/[\\/:*?"<>|]/g,'')}-remix-${seed}.wav`;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);$('phint').textContent='Downloaded, without any effects you have on.';
+};
+$('orig').onclick=original;
 $('send').onclick=async()=>{const u=new URL(`${rig.j.day}/#mix-${rig.j.day}-${rig.seed}`,location.href).href;try{await navigator.clipboard.writeText(u);$('phint').textContent='Link to your jam copied.'}catch{$('phint').textContent=u}};
 $('fx').onpointerdown=e=>{const b=e.target.closest('button');if(!b||e.button)return;$('fx').setPointerCapture(e.pointerId);press(e.pointerId,b,e.clientY)};
 $('fx').onpointermove=e=>slide(e.pointerId,e.clientY);
@@ -395,11 +429,11 @@ $('intro').hidden=!jams.length;$('sum').textContent=jams.length?`${jams.length==
 if(jams.length)for(const i of['deck','keys','lnk','go','about'])$(i).hidden=false;
 const linked=()=>{
  const m=location.hash.match(/^#mix-(\d+)-(\d+)$/),j=m&&byDay.get(+m[1]);
- shared=j?{day:j.day,seed:+m[2]}:null;$('mess').textContent=j?'Play this remix':'Mess with it';
+ shared=j?{day:j.day,seed:+m[2]}:null;
  return j||byDay.get(+(location.hash.match(/^#day-(\d+)$/)||[])[1]);
 };
-const first=linked()||jams[jams.length-1];if(first)show(first);
-addEventListener('hashchange',()=>{const j=linked();if(j&&j!==cur){audio.pause();show(j)}});
+const first=linked()||jams[jams.length-1];if(first)show(first);if(shared)openPads();
+addEventListener('hashchange',()=>{const j=linked();if(j&&j!==cur){audio.pause();show(j)}if(shared){$('pad').open?$('pad').close():0;setTimeout(openPads,60)}});
 const size=new ResizeObserver(()=>{if(!cur)return;$('art').scrollTo({left:jams.indexOf(cur)*$('art').clientWidth,behavior:'instant'});fit();if($('pad').open)bars($('scope'),rig?.look||cur)});size.observe($('art'));
 document.fonts?.ready.then(()=>cur&&fit());
 }
