@@ -181,18 +181,17 @@ def share(out, page, jams):
     """Gives every day its own address, such as /7/, so its link previews with that jam's sleeve. Returns the home page."""
     owner, _, repo = os.environ.get("GITHUB_REPOSITORY", "").partition("/")
     site = f"https://{owner}.github.io/{repo}/" if repo else ""  # previews need full addresses
-    weeks = re.findall(r"\['(#\w{6})','(#\w{3,6})'\]", page.split("const WEEKS=", 1)[1].split(";", 1)[0])
-    lead = datetime.date(YEAR, 1, 1).weekday()
+    colours = re.findall(r"\['(#\w{6})','(#\w{3,6})'\]", page.split("const COLOURS=", 1)[1].split(";", 1)[0])
     (out / "share").mkdir(exist_ok=True)
 
     def card(j=None):
         name = f"{j['day']:02}.jpg" if j else "start.jpg"
         try:
-            picture(out / "share" / name, *weeks[(j["day"] - 1 + lead) // 7 if j else 0], j)
+            picture(out / "share" / name, *colours[(j["day"] - 1) % len(colours) if j else 0], j)
         except Exception as e:  # a picture is never worth holding up a jam
             print(f"::warning::No share picture {name}: {type(e).__name__} {e}")
             return ""
-        return (f'<meta property="og:image" content="{site}share/{name}{"?v=%d" % j["v"] if j else ""}">\n'
+        return (f'<meta property="og:image" content="{site}share/{name}{"?v=%d-2" % j["v"] if j else ""}">\n'
                 '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
                 '<meta name="twitter:card" content="summary_large_image">\n')
 

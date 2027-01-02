@@ -7,7 +7,7 @@ A jam a day, all through January in a, some say, futile attempt to get the creat
 
 The date, title, waveform, length, volume and day count are worked out from the file, and the site updates itself.
 
-Each jam also gets a sleeve on its own: a colour for the week, grooves drawn from the track, and an object that suits how bright it sounds. No object is used twice, and adding a jam leaves the earlier sleeves alone.
+Each jam also gets a sleeve on its own: a colour that differs from the days around it, grooves drawn from the track, and an object that suits how bright it sounds. No object is used twice, and adding a jam leaves the earlier sleeves alone.
 
 Every day gets its own address, such as `/7/` for day 7. Its link shows that jam's sleeve when posted in a chat or on social, and the site's main link shows the newest one.
 

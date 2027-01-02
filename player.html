@@ -126,10 +126,10 @@ dialog::backdrop{background:var(--bg)}
 {
 const DATA=/*DATA*/null||{year:2027,jams:[]};
 const $=i=>document.getElementById(i),audio=$('audio'),jams=DATA.jams,byDay=new Map(jams.map(j=>[j.day,j]));
-// One colour a week, and the ink that reads on it.
-const WEEKS=[['#cf3b22','#fff'],['#dda31f','#17181a'],['#2346b0','#fff'],['#b3b6b4','#17181a'],['#17523e','#fff']];
+// The colours take turns by day, so no two days that touch on the calendar match. Each has the ink that reads on it.
+const COLOURS=[['#cf3b22','#fff'],['#dda31f','#17181a'],['#2346b0','#fff'],['#b3b6b4','#17181a'],['#17523e','#fff']];
 const clock=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`,two=n=>String(n).padStart(2,'0');
-const lead=(new Date(DATA.year,0,1).getDay()+6)%7,cell=d=>({c:(d-1+lead)%7,r:(d-1+lead)/7|0}),inks=d=>WEEKS[Math.min(4,cell(d).r)];
+const lead=(new Date(DATA.year,0,1).getDay()+6)%7,cell=d=>({c:(d-1+lead)%7,r:(d-1+lead)/7|0}),inks=d=>COLOURS[(d-1)%COLOURS.length];
 const file=j=>`audio/${two(j.day)}.mp3?v=${j.v}`,dateOf=d=>new Date(DATA.year,0,d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 let cur=null,loaded=null,wantAt=0,nodded=false,aim=-1;const heard=new Set();
@@ -144,7 +144,7 @@ function sleeve(j,n){
  return`<svg viewBox="0 0 340 340" preserveAspectRatio="xMidY${r<2?'Min':r>2?'Max':'Mid'} slice" aria-hidden="true"><rect width="340" height="340" fill="${g}"/><g fill="none" stroke="${k}">${o}</g><image href="assets/objects/${two(j.art.n)}.webp" x="${cx-Z/2}" y="${cy-Z/2}" width="${Z}" height="${Z}"/></svg>`;
 }
 const RINGS=64;
-$('art').innerHTML=jams.length?jams.map(()=>'<li></li>').join(''):`<li>${`<svg viewBox="0 0 340 340" aria-hidden="true"><rect width="340" height="340" fill="${WEEKS[0][0]}"/><g fill="none" stroke="#fff">${Array.from({length:40},(_,i)=>`<circle cx="190" cy="140" r="${i*7+4}" stroke-width=".8"/>`).join('')}</g></svg>`}</li>`;
+$('art').innerHTML=jams.length?jams.map(()=>'<li></li>').join(''):`<li>${`<svg viewBox="0 0 340 340" aria-hidden="true"><rect width="340" height="340" fill="${COLOURS[0][0]}"/><g fill="none" stroke="#fff">${Array.from({length:40},(_,i)=>`<circle cx="190" cy="140" r="${i*7+4}" stroke-width=".8"/>`).join('')}</g></svg>`}</li>`;
 const slides=jams.length?[...$('art').children]:[];
 // Only the sleeves near the current one are drawn, so a full month stays light on a phone.
 const near=i=>{for(let k=i-2;k<=i+2;k++)if(slides[k]&&!slides[k].firstChild)slides[k].innerHTML=sleeve(jams[k],RINGS)};
